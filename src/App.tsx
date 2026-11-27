@@ -82,12 +82,37 @@ function loadInitialConfig(): AuditConfig {
   return DEFAULT_CONFIG;
 }
 
+function detectEditorMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  const hash = window.location.hash;
+
+  // Shared gift links (#cfg=...) are always strictly player-only (main#tablero only)
+  if (decodeConfigFromHash(hash)) return false;
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('admin') === '1' || hash === '#admin') return true;
+  if (params.get('play') === '1') return false;
+
+  // Keep editor visible in local dev and AI Studio editor preview
+  const host = window.location.hostname;
+  if (
+    import.meta.env.DEV ||
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.startsWith('ais-dev-')
+  ) {
+    return true;
+  }
+
+  // On public production deployments (e.g. www.mybloom.es/fittogift), visitors only see main#tablero
+  return false;
+}
+
 export default function App() {
-  const [isSharedView, setIsSharedView] = useState<boolean>(() =>
-    typeof window !== 'undefined'
-      ? Boolean(decodeConfigFromHash(window.location.hash))
-      : false
+  const [isEditorMode, setIsEditorMode] = useState<boolean>(() =>
+    detectEditorMode()
   );
+  const isPlayerOnlyView = !isEditorMode;
   const [customStandardTemplate, setCustomStandardTemplate] =
     useState<AuditConfig | null>(() => loadSavedStandardTemplate());
   const [config, setConfig] = useState<AuditConfig>(() => loadInitialConfig());
@@ -120,12 +145,12 @@ export default function App() {
     return () => window.clearInterval(interval);
   }, [gameState, isConfigOpen]);
 
-  // Listen to hash changes if someone pastes a shared Fit-to-Gift link
+  // Listen to hash changes if someone pastes a shared Fit-to-Gift link or toggles #admin
   useEffect(() => {
     const onHashChange = () => {
       const next = decodeConfigFromHash(window.location.hash);
+      setIsEditorMode(detectEditorMode());
       if (next) {
-        setIsSharedView(true);
         setIsConfigOpen(false);
         setConfig(next);
         setBoard(generatePuzzleBoard(next));
@@ -137,8 +162,6 @@ export default function App() {
         setWordHints({});
         setLastFoundBanner(null);
         setIsGiftModalOpen(false);
-      } else {
-        setIsSharedView(false);
       }
     };
     window.addEventListener('hashchange', onHashChange);
@@ -282,7 +305,7 @@ export default function App() {
     (mode: WordMaskMode) => {
       setConfig((prev) => {
         const next = { ...prev, wordMaskMode: mode };
-        if (!isSharedView) {
+        if (!isPlayerOnlyView) {
           try {
             window.localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(next));
           } catch {
@@ -292,7 +315,7 @@ export default function App() {
         return next;
       });
     },
-    [isSharedView]
+    [isPlayerOnlyView]
   );
 
   const handleSaveAsStandard = useCallback((template: AuditConfig) => {
@@ -311,11 +334,11 @@ export default function App() {
   return (
     <div
       className={`min-h-screen bg-[#0f172a] text-[#f8fafc] flex flex-col ${
-        isSharedView ? 'justify-center' : ''
+        isPlayerOnlyView ? 'justify-center' : ''
       }`}
     >
-      {/* Top Bar Contract: hidden completely when opened via a shared gift link */}
-      {!isSharedView && (
+      {/* Top Bar Contract: visible only in owner/editor mode */}
+      {!isPlayerOnlyView && (
         <header className="border-b border-slate-800/90 bg-[#0f172a]/95 sticky top-0 z-30 backdrop-blur-xs">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
             {/* Zone 1: Single text element wordmark */}
@@ -371,7 +394,7 @@ export default function App() {
       <main
         id="tablero"
         className={`max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 ${
-          isSharedView ? '' : 'flex-1'
+          isPlayerOnlyView ? '' : 'flex-1'
         }`}
       >
         {/* Clean Editorial Header (zero pill clutter) */}
@@ -501,8 +524,8 @@ export default function App() {
           )}
         </div>
 
-        {/* Concise How-to / Share Section — hidden in shared gift link mode */}
-        {!isSharedView && (
+        {/* Concise How-to / Share Section — visible only in owner/editor mode */}
+        {!isPlayerOnlyView && (
           <section
             id="como-jugar"
             aria-labelledby="how-to-title"
@@ -547,8 +570,8 @@ export default function App() {
         )}
       </main>
 
-      {/* Quiet Footer — hidden in shared gift link mode */}
-      {!isSharedView && (
+      {/* Quiet Footer — visible only in owner/editor mode */}
+      {!isPlayerOnlyView && (
         <footer className="border-t border-slate-800/80 py-6 mt-8">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
             <span>Fit-to-Gift · Auditoría Navideña 2026</span>
@@ -563,8 +586,8 @@ export default function App() {
         </footer>
       )}
 
-      {/* Customization & Share Modal — disabled in shared gift link mode */}
-      {!isSharedView && (
+      {/* Customization & Share Modal — visible only in owner/editor mode */}
+      {!isPlayerOnlyView && (
         <ConfigModal
           isOpen={isConfigOpen}
           config={config}
