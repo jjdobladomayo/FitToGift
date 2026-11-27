@@ -2,7 +2,7 @@ export type Difficulty = 'facil' | 'normal' | 'experto';
 
 export type WordMaskMode = 'mezclada' | 'borrosa' | 'oculta' | 'visible';
 
-export type GameState = 'PHASE_1_SEARCH' | 'PHASE_2_CODE' | 'COMPLETED';
+export type GameState = 'REGISTER' | 'PHASE_1_SEARCH' | 'PHASE_2_CODE' | 'COMPLETED';
 
 export interface WordEntry {
   id: string;

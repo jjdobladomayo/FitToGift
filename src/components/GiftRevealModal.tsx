@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Award, Check, Copy, Pencil, RotateCcw, Share2, X } from 'lucide-react';
+import { Award, Check, Copy, Download, Pencil, RotateCcw, Share2, X } from 'lucide-react';
 import type { AuditConfig } from '../types/game';
+import { downloadCertificatePng } from '../utils/certificateCanvas';
 import { formatDuration } from '../utils/wordSearch';
 
 interface GiftRevealModalProps {
@@ -42,10 +43,32 @@ export function GiftRevealModal({
   const [editingName, setEditingName] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadedImage, setDownloadedImage] = useState(false);
 
   if (!isOpen) return null;
 
   const displayName = candidateName.trim() || config.recipient;
+  const certificateTitle = config.title?.trim() || 'Certificación Navideña 2026';
+
+  const handleDownloadImage = async () => {
+    if (isDownloading) return;
+    setIsDownloading(true);
+    try {
+      await downloadCertificatePng({
+        config,
+        candidateName: displayName,
+        wordsCount,
+        elapsedSeconds,
+        hintsUsed,
+        sealImageUrl: SEAL_IMAGE_PATH,
+      });
+      setDownloadedImage(true);
+      window.setTimeout(() => setDownloadedImage(false), 2600);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   const handleCopyCode = async () => {
     try {
@@ -135,13 +158,13 @@ export function GiftRevealModal({
 
           <div className="absolute bottom-3 left-6 right-6 z-10">
             <p className="text-xs font-medium text-amber-300">
-              Apto con honores · Convocatoria 2026
+              Certificado Oficial · Fit-to-Gift · Apto con honores
             </p>
             <h2
               id="gift-reveal-title"
               className="font-display text-2xl font-bold text-slate-50 leading-tight"
             >
-              Certificado Oficial Fit-to-Gift
+              {certificateTitle}
             </h2>
           </div>
         </div>
@@ -268,33 +291,58 @@ export function GiftRevealModal({
           </div>
 
           {/* Footer actions */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="space-y-2.5 pt-1">
             <button
               type="button"
-              onClick={handleShareResult}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-100 transition-colors cursor-pointer whitespace-nowrap"
+              onClick={handleDownloadImage}
+              disabled={isDownloading}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#0f172a] px-5 py-2.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
             >
-              {copiedSummary ? (
+              {downloadedImage ? (
                 <>
-                  <Check className="h-4 w-4 text-emerald-400" />
-                  <span className="text-emerald-300">Resumen copiado</span>
+                  <Check className="h-4 w-4 stroke-[2.5]" />
+                  <span>Imagen descargada</span>
                 </>
               ) : (
                 <>
-                  <Share2 className="h-4 w-4 text-amber-400" />
-                  <span>Copiar para el grupo</span>
+                  <Download className="h-4 w-4" />
+                  <span>
+                    {isDownloading
+                      ? 'Generando certificado...'
+                      : 'Descargar certificado en imagen'}
+                  </span>
                 </>
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={onPlayAgain}
-              className="inline-flex items-center gap-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#0f172a] px-5 py-2.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <RotateCcw className="h-4 w-4" />
-              <span>Jugar otra vez</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <button
+                type="button"
+                onClick={handleShareResult}
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-100 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {copiedSummary ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    <span className="text-emerald-300">Resumen copiado</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="h-3.5 w-3.5 text-amber-400" />
+                    <span>Copiar texto</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={onPlayAgain}
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <RotateCcw className="h-3.5 w-3.5 text-slate-400" />
+                <span>Jugar otra vez</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
