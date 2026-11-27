@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Award, Check, Copy, RotateCcw, Share2, X } from 'lucide-react';
-import sealImage from '../assets/images/fit_to_gift_seal_1795771996681.jpg';
 import type { AuditConfig } from '../types/game';
 import { formatDuration } from '../utils/wordSearch';
 
@@ -14,7 +13,7 @@ interface GiftRevealModalProps {
   onPlayAgain: () => void;
 }
 
-const SEAL_IMAGE_PATH = sealImage;
+const SEAL_IMAGE_PATH = './src/assets/images/fit_to_gift_seal_1795771996681.jpg';
 
 export function GiftRevealModal({
   isOpen,
