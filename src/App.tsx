@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Check, Pencil } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, Check, Pencil, X } from 'lucide-react';
 import { AuditPanel } from './components/AuditPanel';
 import { CodeUnscrambleStage } from './components/CodeUnscrambleStage';
 import { ConfigModal } from './components/ConfigModal';
@@ -147,13 +147,38 @@ export default function App() {
   const [hintsUsed, setHintsUsed] = useState(0);
   const [wordHints, setWordHints] = useState<Record<string, WordHint>>({});
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [candidateName, setCandidateName] = useState('');
   const [lastFoundBanner, setLastFoundBanner] = useState<{
     word: string;
     note: string;
   } | null>(null);
+  const [foundToast, setFoundToast] = useState<{
+    word: string;
+    note: string;
+  } | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [isGiftModalOpen, setIsGiftModalOpen] = useState(false);
+
+  const showWordToast = useCallback((word: string, note: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setFoundToast({ word, note });
+    toastTimerRef.current = window.setTimeout(() => {
+      setFoundToast(null);
+      toastTimerRef.current = null;
+    }, 4200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   // Elapsed timer runs cleanly while playing Phase 1 or Phase 2
   useEffect(() => {
@@ -171,8 +196,8 @@ export default function App() {
       setIsEditorMode(detectEditorMode());
       if (next) {
         setIsConfigOpen(false);
-        setConfig(next);
-        setBoard(generatePuzzleBoard(next));
+        setConfig(migrateDefaultCopy(next));
+        setBoard(generatePuzzleBoard(migrateDefaultCopy(next)));
         setFoundWordIds(new Set());
         setRecentlyFoundCells(new Set());
         setGameState('PHASE_1_SEARCH');
@@ -180,6 +205,7 @@ export default function App() {
         setHintsUsed(0);
         setWordHints({});
         setLastFoundBanner(null);
+        setFoundToast(null);
         setIsGiftModalOpen(false);
       }
     };
@@ -196,6 +222,7 @@ export default function App() {
     setHintsUsed(0);
     setWordHints({});
     setLastFoundBanner(null);
+    setFoundToast(null);
     setIsGiftModalOpen(false);
   }, []);
 
@@ -249,26 +276,26 @@ export default function App() {
         setRecentlyFoundCells(new Set());
       }, 280);
 
+      const resolvedNote = match.note || 'Competencia certificada en el tablero.';
       setLastFoundBanner({
         word: match.word,
-        note: match.note || 'Palabra verificada en el tablero.',
+        note: resolvedNote,
       });
+      showWordToast(match.word, resolvedNote);
 
       const completedPhase1 = nextFound.size === board.placedWords.length;
       if (completedPhase1) {
         const hasPlayableCode =
           (config.giftCode || '').replace(/[^a-zA-ZñÑ0-9]/g, '').length >= 2;
-        if (hasPlayableCode) {
-          playWordFoundChime(soundEnabled);
-          window.setTimeout(() => {
-            setGameState('PHASE_2_CODE');
-          }, 360);
-        } else {
+        if (!hasPlayableCode) {
           setGameState('COMPLETED');
           playVictoryFanfare(soundEnabled);
           window.setTimeout(() => {
             setIsGiftModalOpen(true);
           }, 420);
+        } else {
+          // Stay on Phase 1 briefly so players enjoy the final word's joke and tap "Pasar a la Fase 2"
+          playWordFoundChime(soundEnabled);
         }
       } else {
         playWordFoundChime(soundEnabled);
@@ -276,8 +303,19 @@ export default function App() {
 
       return 'found';
     },
-    [board, config.giftCode, foundWordIds, soundEnabled]
+    [board, config.giftCode, foundWordIds, showWordToast, soundEnabled]
   );
+
+  const isPhase1Done =
+    board.placedWords.length > 0 &&
+    foundWordIds.size === board.placedWords.length;
+
+  const handleProceedToPhase2 = useCallback(() => {
+    setFoundToast(null);
+    setGameState('PHASE_2_CODE');
+    playStepTick(soundEnabled);
+    document.getElementById('tablero')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [soundEnabled]);
 
   const handlePhase2Solved = useCallback(() => {
     setGameState('COMPLETED');
@@ -409,15 +447,15 @@ export default function App() {
         </header>
       )}
 
-      {/* Main Content */}
+      {/* Main Content — tighter mobile side margins so 14×14 grid cells stay generous */}
       <main
         id="tablero"
-        className={`max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 ${
+        className={`max-w-5xl w-full mx-auto px-2.5 sm:px-6 py-5 sm:py-10 ${
           isPlayerOnlyView ? '' : 'flex-1'
         }`}
       >
         {/* Clean Editorial Header (zero pill clutter) */}
-        <div className="mb-7 max-w-2xl">
+        <div className="mb-5 sm:mb-7 max-w-2xl px-1 sm:px-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-amber-400 mb-2">
             <span>Fit-to-Gift</span>
             <span aria-hidden="true" className="text-slate-600">·</span>
@@ -428,31 +466,31 @@ export default function App() {
             </span>
           </div>
 
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold text-slate-50 tracking-tight text-balance">
+          <h1 className="font-display text-2xl sm:text-4xl font-semibold text-slate-50 tracking-tight text-balance">
             {config.title}
           </h1>
 
-          <p className="mt-2 text-sm sm:text-base text-slate-400 leading-relaxed">
+          <p className="mt-1.5 sm:mt-2 text-sm sm:text-base text-slate-400 leading-relaxed">
             {config.subtitle}
           </p>
         </div>
 
         {/* Single-Elevation Workspace Card */}
-        <div className="rounded-2xl bg-[#1e293b] border border-slate-700/80 shadow-xl shadow-slate-950/40 p-4 sm:p-6 lg:p-8">
+        <div className="rounded-2xl bg-[#1e293b] border border-slate-700/80 shadow-xl shadow-slate-950/40 p-2.5 sm:p-6 lg:p-8">
           {/* Two-Phase Strip & Live Feedback Line */}
           <div
             aria-live="polite"
-            className="mb-6 pb-4 border-b border-slate-700/70 flex flex-wrap items-center justify-between gap-3 min-h-[36px]"
+            className="mb-4 sm:mb-6 pb-3.5 sm:pb-4 border-b border-slate-700/70 flex flex-wrap items-center justify-between gap-3 min-h-[36px] px-1 sm:px-0"
           >
-            <div className="flex items-center gap-3 text-xs">
+            <div className="flex items-center gap-2.5 sm:gap-3 text-xs">
               <span
                 className={`inline-flex items-center gap-1.5 font-semibold ${
-                  gameState === 'PHASE_1_SEARCH'
+                  gameState === 'PHASE_1_SEARCH' && !isPhase1Done
                     ? 'text-amber-400'
                     : 'text-emerald-400'
                 }`}
               >
-                {gameState !== 'PHASE_1_SEARCH' && (
+                {(gameState !== 'PHASE_1_SEARCH' || isPhase1Done) && (
                   <Check className="h-3.5 w-3.5 stroke-[3]" />
                 )}
                 <span>Fase 1 · Parte teórica</span>
@@ -478,27 +516,38 @@ export default function App() {
               </span>
             </div>
 
-            {gameState === 'PHASE_1_SEARCH' && (
-              <p className="text-xs text-slate-300">
-                {lastFoundBanner ? (
-                  <>
-                    <span className="font-semibold text-emerald-400">
-                      {lastFoundBanner.word}:
-                    </span>{' '}
-                    <span>{lastFoundBanner.note}</span>
-                  </>
-                ) : (
-                  <span className="text-slate-400">
-                    Desliza o toca inicio y fin para marcar cada palabra.
-                  </span>
-                )}
-              </p>
+            {gameState === 'PHASE_1_SEARCH' && isPhase1Done ? (
+              <button
+                type="button"
+                onClick={handleProceedToPhase2}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#0f172a] font-bold text-xs px-3.5 py-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>Pasar a la Fase 2</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              gameState === 'PHASE_1_SEARCH' && (
+                <p className="text-xs text-slate-300">
+                  {lastFoundBanner ? (
+                    <>
+                      <span className="font-semibold text-emerald-400">
+                        {lastFoundBanner.word}:
+                      </span>{' '}
+                      <span>{lastFoundBanner.note}</span>
+                    </>
+                  ) : (
+                    <span className="text-slate-400">
+                      Desliza o toca inicio y fin para marcar cada palabra.
+                    </span>
+                  )}
+                </p>
+              )
             )}
           </div>
 
           {gameState === 'PHASE_1_SEARCH' ? (
             /* Phase 1: Balanced 2-column split on desktop, clean vertical flow on mobile */
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
               <div className="lg:col-span-7">
                 <WordGrid
                   board={board}
@@ -509,7 +558,7 @@ export default function App() {
                 />
               </div>
 
-              <div className="lg:col-span-5 lg:border-l lg:border-slate-700/70 lg:pl-8">
+              <div className="lg:col-span-5 lg:border-l lg:border-slate-700/70 lg:pl-8 px-1 sm:px-0">
                 <AuditPanel
                   config={config}
                   placedWords={board.placedWords}
@@ -519,11 +568,13 @@ export default function App() {
                   wordHints={wordHints}
                   canRequestHint={canRequestHint}
                   soundEnabled={soundEnabled}
+                  isPhase1Done={isPhase1Done}
                   isCompleted={false}
                   onChangeMaskMode={handleChangeMaskMode}
                   onRequestHint={handleRequestHint}
                   onToggleSound={() => setSoundEnabled((prev) => !prev)}
                   onResetBoard={() => resetBoardWithConfig(config)}
+                  onProceedToPhase2={handleProceedToPhase2}
                   onOpenGiftReveal={() => setIsGiftModalOpen(true)}
                 />
               </div>
@@ -532,9 +583,9 @@ export default function App() {
             /* Phase 2: Unscramble the Gift Redemption Code (no hints) */
             <CodeUnscrambleStage
               giftCode={config.giftCode}
-              recipient={config.recipient}
+              recipient={candidateName.trim() || config.recipient}
               unlockMessage={config.unlockMessage}
-              wordsFoundCount={board.placedWords.length}
+              certifiedWords={board.placedWords}
               isCompleted={gameState === 'COMPLETED'}
               soundEnabled={soundEnabled}
               onSolved={handlePhase2Solved}
@@ -621,12 +672,51 @@ export default function App() {
       <GiftRevealModal
         isOpen={isGiftModalOpen}
         config={config}
+        candidateName={candidateName}
         wordsCount={board.placedWords.length}
         elapsedSeconds={elapsedSeconds}
         hintsUsed={hintsUsed}
+        onChangeCandidateName={setCandidateName}
         onClose={() => setIsGiftModalOpen(false)}
         onPlayAgain={handlePlayAgain}
       />
+
+      {/* Non-blocking Floating Word-Certified Toast so jokes are never missed on mobile */}
+      {foundToast && gameState === 'PHASE_1_SEARCH' && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-4 inset-x-3 z-40 pointer-events-none flex justify-center"
+        >
+          <div className="pointer-events-auto max-w-md w-full rounded-xl bg-[#0f172a]/95 border border-emerald-500/45 shadow-2xl shadow-slate-950/70 px-4 py-3 backdrop-blur-xs flex items-start gap-3 animate-toast-in">
+            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 border border-emerald-400/60 text-emerald-300">
+              <Check className="h-3 w-3 stroke-[3]" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 text-xs">
+                <span className="font-mono font-bold text-emerald-300 tracking-wide">
+                  {foundToast.word}
+                </span>
+                <span aria-hidden="true" className="text-slate-600">
+                  ·
+                </span>
+                <span className="text-slate-400">Certificada</span>
+              </div>
+              <p className="mt-0.5 text-xs sm:text-sm text-slate-100 leading-snug">
+                {foundToast.note}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFoundToast(null)}
+              aria-label="Cerrar aviso"
+              className="text-slate-400 hover:text-slate-100 p-0.5 transition-colors cursor-pointer shrink-0"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

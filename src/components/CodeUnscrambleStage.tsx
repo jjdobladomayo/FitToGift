@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   Delete,
   Gift,
   KeyRound,
   RotateCcw,
   Shuffle,
 } from 'lucide-react';
+import type { PlacedWord } from '../types/game';
 import { playInvalidTap, playStepTick } from '../utils/sound';
 
 interface CodeUnscrambleStageProps {
   giftCode: string;
   recipient: string;
   unlockMessage?: string;
-  wordsFoundCount: number;
+  certifiedWords: PlacedWord[];
   isCompleted: boolean;
   soundEnabled: boolean;
   onSolved: () => void;
@@ -69,12 +72,13 @@ export function CodeUnscrambleStage({
   giftCode,
   recipient,
   unlockMessage,
-  wordsFoundCount,
+  certifiedWords,
   isCompleted,
   soundEnabled,
   onSolved,
   onOpenCertificate,
 }: CodeUnscrambleStageProps) {
+  const [showNotesReview, setShowNotesReview] = useState(false);
   const { layoutSlots, targetChars } = useMemo(() => {
     const rawChars = Array.from(giftCode.trim().toUpperCase());
     const slots: LayoutSlot[] = [];
@@ -243,12 +247,12 @@ export function CodeUnscrambleStage({
   return (
     <section
       aria-labelledby="phase-2-title"
-      className="py-2 sm:py-4 max-w-2xl mx-auto"
+      className="py-2 sm:py-4 max-w-2xl mx-auto animate-stage-in"
     >
       <div className="text-center mb-8">
         <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-400 mb-2">
           <Check className="h-3.5 w-3.5 stroke-[3]" />
-          <span>Parte teórica superada ({wordsFoundCount} competencias certificadas)</span>
+          <span>Parte teórica superada ({certifiedWords.length} competencias certificadas)</span>
         </div>
 
         <h2
@@ -412,6 +416,50 @@ export function CodeUnscrambleStage({
             <Gift className="h-4 w-4" />
             <span>Abrir certificado y regalo</span>
           </button>
+        </div>
+      )}
+
+      {/* Collapsible review of Phase 1 certified words & jokes */}
+      {certifiedWords.length > 0 && (
+        <div className="mt-8 pt-5 border-t border-slate-700/70">
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setShowNotesReview((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-amber-300 transition-colors cursor-pointer"
+            >
+              <span>
+                {showNotesReview
+                  ? 'Ocultar competencias certificadas'
+                  : `Ver las ${certifiedWords.length} competencias y sus notas`}
+              </span>
+              {showNotesReview ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
+
+          {showNotesReview && (
+            <ul className="mt-4 divide-y divide-slate-800 rounded-xl bg-[#0f172a]/75 border border-slate-700/70 px-4 py-1 animate-stage-in">
+              {certifiedWords.map((item) => (
+                <li key={item.id} className="py-2.5 text-xs">
+                  <div className="flex items-center gap-2">
+                    <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0 stroke-[3]" />
+                    <span className="font-mono font-semibold text-slate-100">
+                      {item.word}
+                    </span>
+                  </div>
+                  {item.note && (
+                    <p className="mt-0.5 pl-5.5 text-slate-400 leading-snug">
+                      {item.note}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </section>

@@ -27,15 +27,18 @@ export function WordGrid({
   const lastSteppedKeyRef = useRef<string | null>(null);
   const movedDuringDragRef = useRef(false);
 
+  const foundWords = useMemo(
+    () => board.placedWords.filter((pw: PlacedWord) => foundWordIds.has(pw.id)),
+    [board.placedWords, foundWordIds]
+  );
+
   const foundCellsSet = useMemo(() => {
     const set = new Set<string>();
-    board.placedWords.forEach((pw: PlacedWord) => {
-      if (foundWordIds.has(pw.id)) {
-        pw.cells.forEach((c) => set.add(coordKey(c)));
-      }
+    foundWords.forEach((pw) => {
+      pw.cells.forEach((c) => set.add(coordKey(c)));
     });
     return set;
-  }, [board.placedWords, foundWordIds]);
+  }, [foundWords]);
 
   const activeCells = useMemo(() => {
     if (dragStart && dragCurrent) {
@@ -79,7 +82,7 @@ export function WordGrid({
     e.preventDefault();
     const coord = { row, col };
 
-    // If user previously tapped a start anchor and now taps a different cell, resolve as two-tap selection
+    // Resolve two-tap selection cleanly
     if (tapAnchor && (tapAnchor.row !== row || tapAnchor.col !== col)) {
       const cells = getLineCells(tapAnchor, coord);
       const outcome = onAttemptWord(cells);
@@ -121,7 +124,6 @@ export function WordGrid({
       dragStart.row === dragCurrent.row && dragStart.col === dragCurrent.col;
 
     if (isSingleCell && !movedDuringDragRef.current) {
-      // Toggle two-tap anchor for easy tap-start -> tap-end play
       if (tapAnchor && tapAnchor.row === dragStart.row && tapAnchor.col === dragStart.col) {
         setTapAnchor(null);
       } else {
@@ -146,24 +148,27 @@ export function WordGrid({
 
   const letterFontClass =
     board.size >= 14
-      ? 'text-[0.72rem] sm:text-sm'
+      ? 'text-[0.75rem] sm:text-sm'
       : board.size >= 12
-        ? 'text-[0.8rem] sm:text-[0.95rem]'
+        ? 'text-[0.82rem] sm:text-[0.95rem]'
         : 'text-sm sm:text-base';
+
+  const activeLineStart = activeCells.length > 0 ? activeCells[0] : null;
+  const activeLineEnd =
+    activeCells.length > 0 ? activeCells[activeCells.length - 1] : null;
+  const svgDim = board.size * 100;
 
   return (
     <section aria-label="Tablero de sopa de letras" className="w-full">
       {/* Compact live selection strip — fixed height prevents any layout shift */}
-      <div className="mb-3 flex items-center justify-between gap-4 min-h-[28px]">
-        <div className="flex items-center gap-2 text-xs text-slate-400">
-          <span>
-            {tapAnchor
-              ? 'Toca la última letra para cerrar la palabra'
-              : 'Arrastra o toca inicio y fin para marcar'}
-          </span>
+      <div className="mb-2.5 flex items-center justify-between gap-3 min-h-[26px] px-0.5">
+        <div className="text-xs text-slate-400">
+          {tapAnchor
+            ? 'Toca la última letra para cerrar la palabra'
+            : 'Arrastra o toca inicio y fin para marcar'}
         </div>
 
-        <div className="font-mono text-sm font-semibold tracking-widest text-amber-400 tabular-nums min-w-[90px] text-right">
+        <div className="font-mono text-sm font-semibold tracking-widest text-amber-400 tabular-nums min-w-[84px] text-right">
           {previewLetters || '· · ·'}
         </div>
       </div>
@@ -175,55 +180,95 @@ export function WordGrid({
         onPointerLeave={() => {
           if (isDragging) finishSelection();
         }}
-        className={`w-full rounded-xl bg-[#0f172a] p-2 sm:p-2.5 border border-slate-700/80 select-none touch-none ${
+        className={`relative w-full rounded-xl bg-[#0f172a] p-1.5 sm:p-2.5 border border-slate-700/80 select-none touch-none ${
           shakeBoard ? 'animate-grid-shake' : ''
         }`}
       >
-        <div
-          className="grid gap-[3px] sm:gap-1"
-          style={{
-            gridTemplateColumns: `repeat(${board.size}, minmax(0, 1fr))`,
-          }}
-          role="grid"
-          aria-label={`Cuadrícula de ${board.size} por ${board.size} letras`}
-        >
-          {board.grid.map((rowArr, rIdx) =>
-            rowArr.map((letter, cIdx) => {
-              const key = `${rIdx}-${cIdx}`;
-              const isSelected = activeCellsSet.has(key);
-              const isFound = foundCellsSet.has(key);
-              const isJustFound = recentlyFoundCells.has(key);
+        <div className="relative">
+          {/* Interactive Letter Cells */}
+          <div
+            className="grid gap-[2px] sm:gap-1"
+            style={{
+              gridTemplateColumns: `repeat(${board.size}, minmax(0, 1fr))`,
+            }}
+            role="grid"
+            aria-label={`Cuadrícula de ${board.size} por ${board.size} letras`}
+          >
+            {board.grid.map((rowArr, rIdx) =>
+              rowArr.map((letter, cIdx) => {
+                const key = `${rIdx}-${cIdx}`;
+                const isSelected = activeCellsSet.has(key);
+                const isFound = foundCellsSet.has(key);
+                const isJustFound = recentlyFoundCells.has(key);
 
-              let cellStyle =
-                'bg-[#334155] text-[#f8fafc] hover:bg-slate-600/90';
+                let cellStyle =
+                  'bg-[#334155] text-[#f8fafc] hover:bg-slate-600/90';
 
-              if (isSelected) {
-                cellStyle =
-                  'bg-[#f59e0b] text-[#0f172a] scale-[1.04] shadow-sm z-10';
-              } else if (isFound) {
-                cellStyle =
-                  'bg-[#059669] text-[#f8fafc] ring-1 ring-emerald-400/35';
-              }
+                if (isSelected) {
+                  cellStyle =
+                    'bg-[#f59e0b] text-[#0f172a] scale-[1.03] z-10';
+                } else if (isFound) {
+                  cellStyle =
+                    'bg-[#059669]/90 text-[#f8fafc] ring-1 ring-emerald-400/30';
+                }
 
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  data-cell-row={rIdx}
-                  data-cell-col={cIdx}
-                  onPointerDown={(e) => handlePointerDown(rIdx, cIdx, e)}
-                  aria-label={`Fila ${rIdx + 1}, columna ${cIdx + 1}, letra ${letter}${
-                    isFound ? ', encontrada' : ''
-                  }`}
-                  className={`aspect-square w-full flex items-center justify-center rounded-[5px] sm:rounded-md font-bold leading-none cursor-pointer transition-transform duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${letterFontClass} ${cellStyle} ${
-                    isJustFound ? 'animate-cell-pop' : ''
-                  }`}
-                >
-                  {letter}
-                </button>
-              );
-            })
-          )}
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    data-cell-row={rIdx}
+                    data-cell-col={cIdx}
+                    onPointerDown={(e) => handlePointerDown(rIdx, cIdx, e)}
+                    aria-label={`Fila ${rIdx + 1}, columna ${cIdx + 1}, letra ${letter}${
+                      isFound ? ', certificada' : ''
+                    }`}
+                    className={`relative aspect-square w-full flex items-center justify-center rounded-[4px] sm:rounded-md font-bold leading-none cursor-pointer transition-transform duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${letterFontClass} ${cellStyle} ${
+                      isJustFound ? 'animate-cell-pop' : ''
+                    }`}
+                  >
+                    {letter}
+                  </button>
+                );
+              })
+            )}
+          </div>
+
+          {/* Smooth Tactile Highlighter Capsules Overlay (SVG) */}
+          <svg
+            viewBox={`0 0 ${svgDim} ${svgDim}`}
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full z-20"
+          >
+            {/* Distinct soft emerald capsules for every found word */}
+            {foundWords.map((pw) => (
+              <line
+                key={`cap-${pw.id}`}
+                x1={pw.start.col * 100 + 50}
+                y1={pw.start.row * 100 + 50}
+                x2={pw.end.col * 100 + 50}
+                y2={pw.end.row * 100 + 50}
+                stroke="#34d399"
+                strokeOpacity="0.22"
+                strokeWidth="66"
+                strokeLinecap="round"
+              />
+            ))}
+
+            {/* Warm amber live drag capsule */}
+            {activeLineStart && activeLineEnd && (
+              <line
+                x1={activeLineStart.col * 100 + 50}
+                y1={activeLineStart.row * 100 + 50}
+                x2={activeLineEnd.col * 100 + 50}
+                y2={activeLineEnd.row * 100 + 50}
+                stroke="#fbbf24"
+                strokeOpacity="0.32"
+                strokeWidth="70"
+                strokeLinecap="round"
+              />
+            )}
+          </svg>
         </div>
       </div>
     </section>

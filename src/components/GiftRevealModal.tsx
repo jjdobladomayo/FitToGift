@@ -1,34 +1,51 @@
-import { useState } from 'react';
-import { Award, Check, Copy, RotateCcw, Share2, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Award, Check, Copy, Pencil, RotateCcw, Share2, X } from 'lucide-react';
 import type { AuditConfig } from '../types/game';
 import { formatDuration } from '../utils/wordSearch';
 
 interface GiftRevealModalProps {
   isOpen: boolean;
   config: AuditConfig;
+  candidateName: string;
   wordsCount: number;
   elapsedSeconds: number;
   hintsUsed: number;
+  onChangeCandidateName: (name: string) => void;
   onClose: () => void;
   onPlayAgain: () => void;
 }
 
 const SEAL_IMAGE_PATH = './src/assets/images/fit_to_gift_seal_1795771996681.jpg';
 
+const SPARKLE_SPECS = Array.from({ length: 22 }, (_, i) => ({
+  id: i,
+  leftPct: ((i * 19 + 7) % 92) + 4,
+  delayMs: (i % 7) * 85,
+  durSec: 1.25 + (i % 5) * 0.18,
+  driftPx: ((i % 2 === 0 ? 1 : -1) * (10 + (i % 4) * 9)),
+  spinDeg: (i % 2 === 0 ? 1 : -1) * (160 + (i % 4) * 55),
+  isGold: i % 3 !== 0,
+}));
+
 export function GiftRevealModal({
   isOpen,
   config,
+  candidateName,
   wordsCount,
   elapsedSeconds,
   hintsUsed,
+  onChangeCandidateName,
   onClose,
   onPlayAgain,
 }: GiftRevealModalProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  const [editingName, setEditingName] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
 
   if (!isOpen) return null;
+
+  const displayName = candidateName.trim() || config.recipient;
 
   const handleCopyCode = async () => {
     try {
@@ -41,7 +58,7 @@ export function GiftRevealModal({
   };
 
   const handleShareResult = async () => {
-    const summary = `Fit-to-Gift · ${config.title}\nCertificación aprobada para ${config.recipient}: ${wordsCount}/${wordsCount} competencias en ${formatDuration(
+    const summary = `Fit-to-Gift · ${config.title}\nCertificación APTO para ${displayName}: ${wordsCount}/${wordsCount} competencias en ${formatDuration(
       elapsedSeconds
     )} (${hintsUsed} pistas).\nPremio desbloqueado: ${config.giftTitle} (${config.giftCode})`;
 
@@ -56,14 +73,41 @@ export function GiftRevealModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="gift-reveal-title"
     >
-      <div className="w-full max-w-lg rounded-2xl bg-[#1e293b] border border-amber-500/40 shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-lg my-auto rounded-2xl bg-[#1e293b] border border-amber-500/45 shadow-2xl overflow-hidden animate-stage-in">
+        {/* Subtle Gold & Emerald Celebratory Sparkle Burst (respects prefers-reduced-motion) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-52 overflow-hidden z-20"
+        >
+          {SPARKLE_SPECS.map((s) => (
+            <span
+              key={s.id}
+              style={
+                {
+                  left: `${s.leftPct}%`,
+                  animationDelay: `${s.delayMs}ms`,
+                  '--dur': `${s.durSec}s`,
+                  '--drift-x': `${s.driftPx}px`,
+                  '--spin': `${s.spinDeg}deg`,
+                } as React.CSSProperties
+              }
+              className={`absolute top-0 h-2 w-1.5 rounded-[1px] animate-sparkle-fall ${
+                s.isGold ? 'bg-amber-400' : 'bg-emerald-400'
+              }`}
+            />
+          ))}
+        </div>
+
+        {/* Inner Double-Hairline Executive Diploma Frame */}
+        <div className="pointer-events-none absolute inset-2 rounded-[12px] border border-amber-400/20 z-10" />
+
         {/* Visual Hero Header with generated embossed seal + scrim */}
-        <div className="relative h-44 w-full bg-[#0f172a] overflow-hidden">
+        <div className="relative h-40 sm:h-44 w-full bg-[#0f172a] overflow-hidden">
           {!imgFailed ? (
             <img
               src={SEAL_IMAGE_PATH}
@@ -84,12 +128,12 @@ export function GiftRevealModal({
             type="button"
             onClick={onClose}
             aria-label="Cerrar certificado"
-            className="absolute top-3 right-3 h-9 w-9 rounded-full bg-slate-950/60 hover:bg-slate-900 text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+            className="absolute top-3.5 right-3.5 z-30 h-9 w-9 rounded-full bg-slate-950/65 hover:bg-slate-900 text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
 
-          <div className="absolute bottom-3 left-6 right-6">
+          <div className="absolute bottom-3 left-6 right-6 z-10">
             <p className="text-xs font-medium text-amber-300">
               Apto con honores · Convocatoria 2026
             </p>
@@ -103,14 +147,53 @@ export function GiftRevealModal({
         </div>
 
         {/* Certificate Body */}
-        <div className="px-6 py-5 space-y-5">
-          {/* Stats strip — unboxed typographic separators */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pb-4 border-b border-slate-700/70">
-            <span>
-              A favor de <strong className="text-slate-100">{config.recipient}</strong>
-            </span>
-            <div className="flex items-center gap-2 font-mono tabular-nums text-slate-300">
-              <span>{wordsCount}/{wordsCount} palabras</span>
+        <div className="relative z-10 px-6 py-5 space-y-4">
+          {/* Nominative Candidate Name (editable for WhatsApp group screenshots) & Stats */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-slate-700/70">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-xs text-slate-400 shrink-0">A favor de</span>
+              {editingName ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setEditingName(false);
+                  }}
+                  className="flex items-center gap-1.5"
+                >
+                  <input
+                    type="text"
+                    autoFocus
+                    maxLength={40}
+                    value={candidateName}
+                    onChange={(e) => onChangeCandidateName(e.target.value)}
+                    onBlur={() => setEditingName(false)}
+                    placeholder="Tu nombre"
+                    aria-label="Nombre del candidato para el diploma"
+                    className="w-36 sm:w-44 rounded-md bg-[#0f172a] border border-amber-500/70 px-2 py-1 text-xs font-semibold text-slate-100 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Confirmar nombre"
+                    className="h-6 w-6 rounded bg-emerald-600 text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                  </button>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setEditingName(true)}
+                  title="Pulsa para poner tu nombre en el diploma"
+                  className="group inline-flex items-center gap-1.5 text-sm font-semibold text-slate-50 hover:text-amber-300 transition-colors cursor-pointer truncate"
+                >
+                  <span className="truncate">{displayName}</span>
+                  <Pencil className="h-3 w-3 text-slate-400 group-hover:text-amber-400 shrink-0" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 font-mono text-xs tabular-nums text-slate-300">
+              <span>{wordsCount}/{wordsCount}</span>
               <span aria-hidden="true">·</span>
               <span>{formatDuration(elapsedSeconds)}</span>
               <span aria-hidden="true">·</span>
@@ -124,15 +207,25 @@ export function GiftRevealModal({
             </p>
           )}
 
-          {/* Unlocked Gift Voucher */}
-          <div className="rounded-xl bg-[#0f172a] border border-amber-500/35 p-4 space-y-3">
-            <div>
-              <p className="text-xs text-emerald-400 font-semibold">
-                Regalo desbloqueado
-              </p>
-              <h3 className="font-display text-lg font-semibold text-amber-300 mt-0.5">
-                {config.giftTitle}
-              </h3>
+          {/* Unlocked Gift Voucher with Official Tilted APTO Stamp */}
+          <div className="relative rounded-xl bg-[#0f172a] border border-amber-500/35 p-4 space-y-3 overflow-hidden">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs text-emerald-400 font-semibold">
+                  Regalo desbloqueado
+                </p>
+                <h3 className="font-display text-lg font-semibold text-amber-300 mt-0.5 leading-snug">
+                  {config.giftTitle}
+                </h3>
+              </div>
+
+              {/* Official Consulting Certification Ink Stamp */}
+              <div
+                aria-label="Calificación Apto"
+                className="shrink-0 -rotate-6 select-none rounded-sm border-2 border-emerald-400/75 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-[0.22em] text-emerald-300"
+              >
+                APTO
+              </div>
             </div>
 
             <p className="text-sm text-slate-200 leading-relaxed">
@@ -140,10 +233,10 @@ export function GiftRevealModal({
             </p>
 
             {config.giftCode && (
-              <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800">
+              <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-slate-800">
                 <div>
                   <span className="block text-[11px] text-slate-400">
-                    Código de canje
+                    Credencial validada
                   </span>
                   <span className="font-mono text-sm font-semibold tracking-wider text-slate-100">
                     {config.giftCode}
@@ -162,7 +255,7 @@ export function GiftRevealModal({
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5 text-amber-400" />
-                      <span>Copiar código</span>
+                      <span>Copiar clave</span>
                     </>
                   )}
                 </button>
@@ -189,7 +282,7 @@ export function GiftRevealModal({
               ) : (
                 <>
                   <Share2 className="h-4 w-4 text-amber-400" />
-                  <span>Copiar resumen</span>
+                  <span>Copiar para el grupo</span>
                 </>
               )}
             </button>

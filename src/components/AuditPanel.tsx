@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   Check,
   Gift,
   Lightbulb,
@@ -19,11 +20,13 @@ interface AuditPanelProps {
   wordHints: Record<string, WordHint>;
   canRequestHint: boolean;
   soundEnabled: boolean;
+  isPhase1Done: boolean;
   isCompleted: boolean;
   onChangeMaskMode: (mode: WordMaskMode) => void;
   onRequestHint: () => void;
   onToggleSound: () => void;
   onResetBoard: () => void;
+  onProceedToPhase2: () => void;
   onOpenGiftReveal: () => void;
 }
 
@@ -42,11 +45,13 @@ export function AuditPanel({
   wordHints,
   canRequestHint,
   soundEnabled,
+  isPhase1Done,
   isCompleted,
   onChangeMaskMode,
   onRequestHint,
   onToggleSound,
   onResetBoard,
+  onProceedToPhase2,
   onOpenGiftReveal,
 }: AuditPanelProps) {
   const totalWords = placedWords.length;
@@ -84,7 +89,7 @@ export function AuditPanel({
           aria-valuenow={progressPct}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="Progreso de la auditoría"
+          aria-label="Progreso de la certificación"
         >
           <div
             className="h-full bg-emerald-500 transition-transform duration-200 origin-left"
@@ -93,8 +98,6 @@ export function AuditPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400 mb-4">
-          <span>Para {config.recipient}</span>
-          <span aria-hidden="true">·</span>
           <span>Nivel {difficultyLabel}</span>
           <span aria-hidden="true">·</span>
           <span className="tabular-nums">Pistas: {hintsUsed}</span>
@@ -270,13 +273,13 @@ export function AuditPanel({
         </ul>
       </div>
 
-      {/* Controls & Gift Vault Status */}
+      {/* Controls & Phase Progression CTA */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={onRequestHint}
-            disabled={isCompleted || !canRequestHint}
+            disabled={isCompleted || isPhase1Done || !canRequestHint}
             title={
               canRequestHint
                 ? 'Ordena 2 posiciones de la siguiente palabra'
@@ -313,7 +316,7 @@ export function AuditPanel({
           </button>
         </div>
 
-        {/* Gift Vault CTA */}
+        {/* Phase 2 Transition / Vault CTA */}
         {isCompleted ? (
           <button
             type="button"
@@ -322,6 +325,15 @@ export function AuditPanel({
           >
             <Gift className="h-4 w-4 shrink-0" />
             <span>Abrir certificado y regalo</span>
+          </button>
+        ) : isPhase1Done ? (
+          <button
+            type="button"
+            onClick={onProceedToPhase2}
+            className="w-full inline-flex items-center justify-center gap-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#0f172a] font-bold px-5 py-3 text-sm transition-colors cursor-pointer shadow-lg shadow-amber-500/20 animate-stage-in"
+          >
+            <span>Pasar a la Fase 2</span>
+            <ArrowRight className="h-4 w-4 shrink-0" />
           </button>
         ) : (
           <div className="flex items-center gap-3 rounded-xl bg-[#0f172a]/70 border border-slate-700/80 px-4 py-3 text-xs text-slate-400">
