@@ -1,0 +1,8 @@
+{
+  "name": "Fit-to-Gift",
+  "description": "Auditoría Navideña 2026: sopa de letras interactiva y personalizable para desbloquear tu regalo de Navidad.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
