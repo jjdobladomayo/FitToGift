@@ -8,8 +8,9 @@ export interface ConfigPreset {
 }
 
 export const DEFAULT_CONFIG: AuditConfig = {
-  title: 'Auditoría Navideña 2026',
-  subtitle: 'Completa la inspección navideña para desbloquear tu certificado y el regalo.',
+  title: 'Certificación Navideña 2026',
+  subtitle:
+    'Supera el examen obligatorio (válido en oficina, teletrabajo o desde el campo) para desbloquear tu diploma y el regalo.',
   recipient: 'Afortunado/a',
   gridSize: 14,
   difficulty: 'experto',
@@ -62,12 +63,12 @@ export const DEFAULT_CONFIG: AuditConfig = {
     },
   ],
   unlockMessage:
-    '¡Lo conseguiste! Has superado las dos fases de la auditoría con nota y te has ganado oficialmente tu sorpresa.',
+    '¡Enhorabuena! Has superado las dos fases de la certificación (en modalidad híbrida, remota o rural) y te has ganado oficialmente tu sorpresa.',
   giftTitle: 'VALE POR UN REGALO SORPRESA',
   giftMessage:
     'Con ello me comprometo, el día que uno sea despedido de Accenture, vamos todos a firmar, cada uno con el suyo',
   giftCode: 'BOLIGRAFO',
-  sender: 'Comité Fit-to-Gift',
+  sender: 'Tribunal de Certificación Fit-to-Gift',
 };
 
 export const CONFIG_PRESETS: ConfigPreset[] = [

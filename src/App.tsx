@@ -30,6 +30,33 @@ import {
 const STORAGE_CONFIG_KEY = 'fit-to-gift-config-v1';
 const STORAGE_STANDARD_TEMPLATE_KEY = 'fit-to-gift-standard-template-v1';
 
+function migrateDefaultCopy(cfg: AuditConfig): AuditConfig {
+  return {
+    ...DEFAULT_CONFIG,
+    ...cfg,
+    wordMaskMode: cfg.wordMaskMode ?? 'mezclada',
+    title:
+      cfg.title === 'Auditoría Navideña 2026'
+        ? DEFAULT_CONFIG.title
+        : cfg.title,
+    subtitle:
+      cfg.subtitle ===
+      'Completa la inspección navideña para desbloquear tu certificado y el regalo.'
+        ? DEFAULT_CONFIG.subtitle
+        : cfg.subtitle,
+    unlockMessage:
+      !cfg.unlockMessage ||
+      cfg.unlockMessage ===
+        '¡Lo conseguiste! Has superado las dos fases de la auditoría con nota y te has ganado oficialmente tu sorpresa.'
+        ? DEFAULT_CONFIG.unlockMessage
+        : cfg.unlockMessage,
+    sender:
+      cfg.sender === 'Comité Fit-to-Gift'
+        ? DEFAULT_CONFIG.sender
+        : cfg.sender,
+  };
+}
+
 function loadSavedStandardTemplate(): AuditConfig | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -42,11 +69,7 @@ function loadSavedStandardTemplate(): AuditConfig | null {
       Array.isArray(parsed.words) &&
       parsed.words.length >= 3
     ) {
-      return {
-        ...DEFAULT_CONFIG,
-        ...parsed,
-        wordMaskMode: parsed.wordMaskMode ?? 'mezclada',
-      };
+      return migrateDefaultCopy(parsed);
     }
   } catch {
     // Ignore storage read issues
@@ -58,18 +81,14 @@ function loadInitialConfig(): AuditConfig {
   if (typeof window === 'undefined') return DEFAULT_CONFIG;
 
   const fromHash = decodeConfigFromHash(window.location.hash);
-  if (fromHash) return fromHash;
+  if (fromHash) return migrateDefaultCopy(fromHash);
 
   try {
     const saved = window.localStorage.getItem(STORAGE_CONFIG_KEY);
     if (saved) {
       const parsed = JSON.parse(saved) as AuditConfig;
       if (parsed && typeof parsed.title === 'string' && Array.isArray(parsed.words) && parsed.words.length >= 3) {
-        return {
-          ...DEFAULT_CONFIG,
-          ...parsed,
-          wordMaskMode: parsed.wordMaskMode ?? 'mezclada',
-        };
+        return migrateDefaultCopy(parsed);
       }
     }
   } catch {
@@ -402,7 +421,7 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-amber-400 mb-2">
             <span>Fit-to-Gift</span>
             <span aria-hidden="true" className="text-slate-600">·</span>
-            <span className="text-slate-400">Edición Navideña 2026</span>
+            <span className="text-slate-400">Convocatoria Navideña 2026</span>
             <span aria-hidden="true" className="text-slate-600">·</span>
             <span className="text-slate-400">
               Cuadrícula {board.size}×{board.size}
@@ -436,7 +455,7 @@ export default function App() {
                 {gameState !== 'PHASE_1_SEARCH' && (
                   <Check className="h-3.5 w-3.5 stroke-[3]" />
                 )}
-                <span>Fase 1 · Sopa de letras</span>
+                <span>Fase 1 · Parte teórica</span>
               </span>
 
               <span aria-hidden="true" className="text-slate-600">
@@ -455,7 +474,7 @@ export default function App() {
                 {gameState === 'COMPLETED' && (
                   <Check className="h-3.5 w-3.5 stroke-[3]" />
                 )}
-                <span>Fase 2 · Ordenar código</span>
+                <span>Fase 2 · Clave de certificación</span>
               </span>
             </div>
 
@@ -574,7 +593,7 @@ export default function App() {
       {!isPlayerOnlyView && (
         <footer className="border-t border-slate-800/80 py-6 mt-8">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
-            <span>Fit-to-Gift · Auditoría Navideña 2026</span>
+            <span>Fit-to-Gift · Certificación Navideña 2026</span>
             <button
               type="button"
               onClick={() => setIsConfigOpen(true)}

@@ -41,7 +41,7 @@ export function GiftRevealModal({
   };
 
   const handleShareResult = async () => {
-    const summary = `Fit-to-Gift · ${config.title}\nAuditoría aprobada para ${config.recipient}: ${wordsCount}/${wordsCount} palabras en ${formatDuration(
+    const summary = `Fit-to-Gift · ${config.title}\nCertificación aprobada para ${config.recipient}: ${wordsCount}/${wordsCount} competencias en ${formatDuration(
       elapsedSeconds
     )} (${hintsUsed} pistas).\nPremio desbloqueado: ${config.giftTitle} (${config.giftCode})`;
 
@@ -91,13 +91,13 @@ export function GiftRevealModal({
 
           <div className="absolute bottom-3 left-6 right-6">
             <p className="text-xs font-medium text-amber-300">
-              Auditoría aprobada · Edición 2026
+              Apto con honores · Convocatoria 2026
             </p>
             <h2
               id="gift-reveal-title"
               className="font-display text-2xl font-bold text-slate-50 leading-tight"
             >
-              Certificado Fit-to-Gift
+              Certificado Oficial Fit-to-Gift
             </h2>
           </div>
         </div>

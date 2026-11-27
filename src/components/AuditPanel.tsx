@@ -67,7 +67,7 @@ export function AuditPanel({
       <div>
         <div className="flex items-baseline justify-between gap-4 mb-2">
           <h2 className="text-base font-semibold text-slate-100">
-            Lista de inspección
+            Competencias a certificar
           </h2>
           <div className="flex items-center gap-2 font-mono text-xs text-slate-400 tabular-nums">
             <span className="text-emerald-400 font-semibold">
@@ -252,7 +252,7 @@ export function AuditPanel({
                     }`}
                   >
                     {isFound
-                      ? 'Verificada'
+                      ? 'Certificada'
                       : hint
                         ? '2 ordenadas'
                         : `${item.normalized.length} letras`}
@@ -327,7 +327,7 @@ export function AuditPanel({
           <div className="flex items-center gap-3 rounded-xl bg-[#0f172a]/70 border border-slate-700/80 px-4 py-3 text-xs text-slate-400">
             <Lock className="h-4 w-4 text-amber-400/80 shrink-0" />
             <span className="leading-snug">
-              Fase 2 bloqueada. Encuentra las {totalWords - foundCount} palabras restantes para recibir el código de canje desordenado.
+              Fase 2 bloqueada. Certifica las {totalWords - foundCount} competencias restantes para recibir el código desordenado.
             </span>
           </div>
         )}

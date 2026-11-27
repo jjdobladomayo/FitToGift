@@ -325,7 +325,7 @@ export function ConfigModal({
                 htmlFor="cfg-title"
                 className="block text-xs font-semibold text-slate-300 mb-1.5"
               >
-                Título de la auditoría
+                Título de la certificación
               </label>
               <input
                 id="cfg-title"

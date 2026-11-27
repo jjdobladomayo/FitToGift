@@ -248,7 +248,7 @@ export function CodeUnscrambleStage({
       <div className="text-center mb-8">
         <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-400 mb-2">
           <Check className="h-3.5 w-3.5 stroke-[3]" />
-          <span>Fase 1 superada ({wordsFoundCount} palabras encontradas)</span>
+          <span>Parte teórica superada ({wordsFoundCount} competencias certificadas)</span>
         </div>
 
         <h2
@@ -256,15 +256,15 @@ export function CodeUnscrambleStage({
           className="font-display text-2xl sm:text-3xl font-semibold text-slate-50 text-balance"
         >
           {isCompleted
-            ? 'Código de canje verificado'
-            : 'Fase 2: Ordena el código de canje'}
+            ? 'Credencial oficial verificada'
+            : 'Fase 2: Valida tu credencial final'}
         </h2>
 
         <p className="mt-2 text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
           {isCompleted
             ? unlockMessage?.trim() ||
-              `¡Excelente trabajo, ${recipient}! Has descifrado el código secreto y tu certificado ya está desbloqueado.`
-            : 'Has reunido todas las piezas. Ordena las fichas sin pistas para formar el código exacto y desbloquear tu regalo.'}
+              `¡Enhorabuena, ${recipient}! Has validado tu credencial y tu diploma ya está desbloqueado.`
+            : 'Teoría superada (con o sin cobertura en el campo). Ordena las fichas sin pistas ni Copilot para validar tu certificado y liberar el regalo.'}
         </p>
       </div>
 
