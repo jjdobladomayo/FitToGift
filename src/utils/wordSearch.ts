@@ -66,7 +66,7 @@ function shuffleArray<T>(items: T[]): T[] {
 }
 
 export function scrambleWord(word: string): string {
-  const chars = Array.from(word.trim().toUpperCase());
+  const chars = Array.from(word.trim().toUpperCase().replace(/\s+/g, ''));
   const uniqueChars = new Set(chars);
   if (chars.length <= 1 || uniqueChars.size <= 1) {
     return chars.join('');
@@ -92,8 +92,10 @@ export function applyTwoPositionHint(
   word: string,
   currentScrambled: string
 ): { lockedIndices: number[]; partialScrambled: string } {
-  const chars = Array.from(word.trim().toUpperCase());
-  const scrambledChars = Array.from(currentScrambled.trim().toUpperCase());
+  const chars = Array.from(word.trim().toUpperCase().replace(/\s+/g, ''));
+  const scrambledChars = Array.from(
+    currentScrambled.trim().toUpperCase().replace(/\s+/g, '')
+  );
   const len = chars.length;
 
   if (len <= 2) {

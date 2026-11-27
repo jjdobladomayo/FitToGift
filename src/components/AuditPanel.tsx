@@ -173,7 +173,7 @@ export function AuditPanel({
               }
 
               if (maskMode === 'borrosa') {
-                const chars = Array.from(item.word);
+                const chars = Array.from(item.word.replace(/\s+/g, ''));
                 return (
                   <span
                     aria-label={`Palabra borrosa de ${item.normalized.length} letras`}
@@ -199,7 +199,7 @@ export function AuditPanel({
               }
 
               // maskMode === 'oculta'
-              const chars = Array.from(item.word);
+              const chars = Array.from(item.word.replace(/\s+/g, ''));
               return (
                 <span
                   aria-label={`Palabra oculta de ${item.normalized.length} letras`}

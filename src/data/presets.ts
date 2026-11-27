@@ -11,27 +11,62 @@ export const DEFAULT_CONFIG: AuditConfig = {
   title: 'Auditoría Navideña 2026',
   subtitle: 'Completa la inspección navideña para desbloquear tu certificado y el regalo.',
   recipient: 'Afortunado/a',
-  gridSize: 12,
-  difficulty: 'normal',
+  gridSize: 14,
+  difficulty: 'experto',
   wordMaskMode: 'mezclada',
   words: [
-    { id: 'w1', word: 'NAVIDAD', note: 'Espíritu festivo verificado al 100%.' },
-    { id: 'w2', word: 'REGALO', note: 'Custodiado bajo sello dorado hasta finalizar.' },
-    { id: 'w3', word: 'TURRON', note: 'Reserva energética navideña certificada.' },
-    { id: 'w4', word: 'CARDIO', note: 'Correr por las compras de última hora cuenta.' },
-    { id: 'w5', word: 'BRINDIS', note: 'Hidratación social aprobada con honores.' },
-    { id: 'w6', word: 'POLVORON', note: 'Prueba de resistencia superada sin toser.' },
-    { id: 'w7', word: 'ENTRENO', note: 'Compensación preventiva para las cenas.' },
-    { id: 'w8', word: 'ZAPATILLAS', note: 'Equipamiento listo para los propósitos 2027.' },
-    { id: 'w9', word: 'PASOS', note: 'Objetivo diario cumplido entre luces y escaparates.' },
-    { id: 'w10', word: 'ESTRELLA', note: 'Guía oficial del cierre de ejercicio navideño.' },
+    {
+      id: 'custom-1795772883102',
+      word: 'CERTIFICACION',
+      note: 'Tienes tres o más y pero no sabes para que valen',
+    },
+    {
+      id: 'custom-1795772906830',
+      word: 'IA GENERATIVA',
+      note: 'Moda, pero generar, generar...',
+    },
+    {
+      id: 'custom-1795772926915',
+      word: 'TECNILOGICOS',
+      note: 'Siempre unidos, siempre juntos',
+    },
+    {
+      id: 'custom-1795772945238',
+      word: 'ALEXANDRIA',
+      note: 'Nadie sabe para que se usa aun',
+    },
+    {
+      id: 'custom-1795772962578',
+      word: 'MSAGENTIC',
+      note: 'Paga las copas este año',
+    },
+    {
+      id: 'custom-1795772979445',
+      word: 'VARIABLE',
+      note: 'Esta os gusta!!! +K +K +K',
+    },
+    {
+      id: 'custom-1795772996597',
+      word: 'PARGUELA',
+      note: 'Mejor palabra según COPILOT este año del grupo',
+    },
+    {
+      id: 'custom-1795773011920',
+      word: 'INJERTO',
+      note: 'Su granito de arena, especial para ti',
+    },
+    {
+      id: 'custom-1795773030595',
+      word: 'JAMÓN',
+      note: 'La mejor cesta de la historia AÑO 2027',
+    },
   ],
   unlockMessage:
     '¡Lo conseguiste! Has superado las dos fases de la auditoría con nota y te has ganado oficialmente tu sorpresa.',
-  giftTitle: 'Vale por una Experiencia Sorpresa 2026',
+  giftTitle: 'VALE POR UN REGALO SORPRESA',
   giftMessage:
-    'Tras superar con matrícula la Auditoría Navideña Fit-to-Gift, quedas oficialmente autorizado/a para canjear tu regalo especial junto con una cena navideña sin remordimientos.',
-  giftCode: 'FTG-2026-ORO',
+    'Con ello me comprometo, el día que uno sea despedido de Accenture, vamos todos a firmar, cada uno con el suyo',
+  giftCode: 'BOLIGRAFO',
   sender: 'Comité Fit-to-Gift',
 };
 
@@ -39,7 +74,7 @@ export const CONFIG_PRESETS: ConfigPreset[] = [
   {
     id: 'fit-to-gift',
     label: 'Fit-to-Gift 2026',
-    description: '10 palabras equilibrando espíritu navideño y humor saludable.',
+    description: 'Plantilla oficial Fit-to-Gift (9 palabras · 14×14 · Experto).',
     config: DEFAULT_CONFIG,
   },
   {
